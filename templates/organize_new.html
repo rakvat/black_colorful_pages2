@@ -1,0 +1,16 @@
+{% from 'organize_macros.html' import organize_hints, entry_form %}
+{% extends 'base.html' %}
+
+{% block content %}
+<h1>Organize</h1>
+<div class="w3-row">
+  {{organize_hints()}}
+</div>
+
+<div class="w3-row organize">
+  <h4>Create new Entry</h4>
+  <form class="controls-form" method="post" action="{{url_for('organize')}}">
+    {{entry_form(contact, languages)}}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{
+  "base": {
+    "imprint_link": {
+      "de": "Impressum",
+      "en": "Imprint"
+    },
+    "to_top_link": {
+      "de": "nach oben",
+      "en": "up"
+    }
+  },
+  "list": {
+    "group_filter": {
+      "de": "Gruppen",
+      "en": "Group"
+    },
+    "location_filter": {
+      "de": "Orte",
+      "en": "Location"
+    },
+    "media_filter": {
+      "de": "Medien",
+      "en": "Media"
+    },
+    "search_query_filter": {
+      "de": "Suchbegriff",
+      "en": "Searchterm"
+    },
+    "search_button": {
+      "de": "Suchen",
+      "en": "Search"
+    },
+    "num_structures_label": {
+      "de": "Strukturen",
+      "en": "Structures"
+    },
+    "description_header": {
+      "de": "Beschreibung",
+      "en": "Description"
+    },
+    "resources_header": {
+      "de": "Resourcen",
+      "en": "Resources"
+    },
+    "addresses_header": {
+      "de": "Adressen",
+      "en": "Addresses"
+    },
+    "contact_header": {
+      "de": "Kontakt",
+      "en": "Contact"
+    },
+    "tags_header": {
+      "de": "Merkmale",
+      "en": "Features"
+    },
+    "events_header": {
+      "de": "Veranstaltungen",
+      "en": "Events"
+    }
+  },
+  "imprint": {
+    "title": {
+      "de": "Impressum",
+      "en": "Imprint"
+    },
+    "text": {
+      "de":"Für die Inhalte der verlinkten Seiten sind die Seiten selbst verantwortlich.",
+      "en": "content of linked pages is in the responsibility of these pages"
+    }
+  },
+  "osm": {
+    "yes": {
+      "de": "ja",
+      "en": "yes"
+    },
+    "open": {
+      "de": "Offen",
+      "en": "Open"
+    },
+    "phone": {
+      "de": "Telefon",
+      "en": "Phone"
+    },
+    "wheelchair_access": {
+      "de": "Rollstuhlzugang",
+      "en": "Wheelchair access"
+    },
+    "wheelchair_access.yes": {
+      "de": "uneingeschränkt",
+      "en": "unlimited"
+    },
+    "wheelchair_access.limited": {
+      "de": "eingeschränkt",
+      "en": "limited"
+    },
+    "wheelchair_access.no": {
+      "de": "nein",
+      "en": "no"
+    },
+    "wheelchair_access.unknown": {
+      "de": "unklar",
+      "en": "unknown"
+    },
+    "wheelchair_access.designated": {
+      "de": "ausgewiesen",
+      "en": "designated"
+    },
+    "toilets": {
+      "de": "Toiletten",
+      "en": "Toilets"
+    }
+  }
+}
