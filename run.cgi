@@ -1,17 +1,41 @@
 #!/usr/bin/python3
 
-# for debug
-# print("Content-Type: text/plain")
-# print()
-
+import os
 import sys
-sys.path.insert(0, "/usr/www/users/evm5qy/cgi-test/packages")
+import logging
+from logging.handlers import RotatingFileHandler
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(BASE, "packages"))
+os.environ["PSYCOPG_IMPL"] = "binary"
+
+LOG_FILE = os.path.join(BASE, "debug.log")
+
+handler = RotatingFileHandler(
+    LOG_FILE,
+    maxBytes=2_000_000,
+    backupCount=3,
+)
+handler.setLevel(logging.INFO)
+handler.setFormatter(logging.Formatter(
+    "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+))
+
+root = logging.getLogger()
+root.setLevel(logging.DEBUG)
+root.addHandler(handler)
+
+try:
+    from app import app
+except Exception:
+    logging.getLogger("run.cgi").exception("import failed")
+    sys.stdout.write("Content-Type: text/plain\n\nImport failed - see debug.log\n")
+    sys.exit(0)
+
 from wsgiref.handlers import CGIHandler
-from app import app
 
-CGIHandler().run(app)
-
-# try:
-# except Exception as e:
-#     # for debug, remove later
-#     print("exception", e)
+try:
+    CGIHandler().run(app)
+except Exception:
+    logging.getLogger("run.cgi").exception("request failed")
+    raise

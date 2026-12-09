@@ -1,14 +1,17 @@
--- Local development schema for docker compose, ported from the original
--- MySQL schema. Table name matches FLASK_TABLE_NAME in .env.
--- Adjust if your table is named differently.
+-- Schema for docker compose (db/init.sql is mounted into
+-- /docker-entrypoint-initdb.d) and for production via db/setup.cgi.
+-- Idempotent: safe to run multiple times. Table names match
+-- FLASK_TABLE_NAME in .env; adjust if your table is named differently.
+-- NOTE: CREATE TABLE IF NOT EXISTS does not add missing columns or
+-- constraints to existing tables - schema changes need ALTER TABLE.
 
-CREATE TABLE contacts_berlin_lang (
+CREATE TABLE IF NOT EXISTS contacts_berlin_lang (
     id SERIAL PRIMARY KEY,
     de TEXT NOT NULL,
     en TEXT NOT NULL
 );
 
-CREATE TABLE contacts_berlin (
+CREATE TABLE IF NOT EXISTS contacts_berlin (
     id SERIAL PRIMARY KEY,
     name INTEGER NOT NULL REFERENCES contacts_berlin_lang(id),
     short_description INTEGER REFERENCES contacts_berlin_lang(id),
