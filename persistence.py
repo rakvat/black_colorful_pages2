@@ -18,13 +18,13 @@ class DBContact:
     EVENT_CACHE_VALID_FOR = 6  # hours
     OSM_CACHE_VALID_FOR = 240  # hours = 10 days
 
-    def __init__(self, conninfo: str | dict[str, Any], table_name: str):
+    def __init__(self, conninfo: dict[str, Any], table_name: str):
         self.conninfo = conninfo
         self.table_name = table_name
 
     @contextmanager
     def _connect(self):
-        with psycopg.connect(self.conninfo) as conn:
+        with psycopg.connect(**self.conninfo) as conn:
             yield conn
 
     def contacts(self, filter: Filter, lang: str) -> list[Contact]:

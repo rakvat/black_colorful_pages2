@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -32,12 +33,26 @@ def create_app():
 
 app = create_app()
 
-def _db_conninfo() -> str:
-    cfg = app.config
-    if cfg.get("DATABASE_URL"):
-        return cfg["DATABASE_URL"]
-    else:
-        raise ValueError("FLASK_DATABASE_URL environment variable missing")
+def _db_conninfo() -> dict[str, str | int]:
+    # A conninfo dict is used instead of a URL so that passwords containing
+    # URL-special characters don't need percent-encoding.
+    keys = [
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_DB",
+    ]
+    missing = [key for key in keys if not os.environ.get(key)]
+    if missing:
+        raise ValueError(f"Missing environment variables: {', '.join(missing)}")
+    return {
+        "host": os.environ["POSTGRES_HOST"],
+        "port": int(os.environ["POSTGRES_PORT"]),
+        "user": os.environ["POSTGRES_USER"],
+        "password": os.environ["POSTGRES_PASSWORD"],
+        "dbname": os.environ["POSTGRES_DB"],
+    }
 
 
 def db_contact() -> DBContact:

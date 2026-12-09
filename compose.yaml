@@ -22,9 +22,10 @@ services:
     env_file: .env
     environment:
       # Inside compose the database is reachable as "db", not localhost.
-      # This overrides FLASK_DATABASE_URL from .env (which targets localhost
-      # for running `flask run` directly on the host).
-      FLASK_DATABASE_URL: postgresql://${POSTGRES_USER:-flask}:${POSTGRES_PASSWORD:-flask}@db:5432/${POSTGRES_DB:-flaskdemo}
+      # Overrides POSTGRES_HOST from .env (which targets localhost for
+      # running `flask run` directly on the host). The app builds its
+      # psycopg conninfo dict from the POSTGRES_* variables.
+      POSTGRES_HOST: db
     volumes:
       - .:/app
     ports:
