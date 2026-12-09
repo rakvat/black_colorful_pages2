@@ -168,8 +168,8 @@ class ContactForOrganize:
             email = data.get("email", ""),
             state = data.get("state", ""),
             published = data.get("published", False),
-            radar_group_id = data.get("radar_group_id"),
-            osm_node_id = data.get("osm_node_id"),
+            radar_group_id=int(data["radar_group_id"]) if data.get("radar_group_id") else None,
+            osm_node_id=int(data["osm_node_id"]) if data.get("osm_node_id") else None,
         )
 
     @staticmethod
