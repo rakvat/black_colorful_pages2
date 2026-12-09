@@ -1,5 +1,3 @@
-import dependencies # sets sys path for packages (has to be the first line)
-
 import requests
 import json
 import osm_opening_hours_humanized as hoh

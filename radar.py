@@ -1,4 +1,3 @@
-import dependencies  # sets sys path for packages (has to be the first line)
 from datetime import datetime
 from typing import Any
 

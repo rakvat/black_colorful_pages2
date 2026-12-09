@@ -5,10 +5,11 @@ description = ""
 dependencies = [
     "Flask",
     "bcrypt",
-    "psycopg-binary",
+    "psycopg>=3.3.10",
+    "psycopg-binary>=3.3.10",
     "python-dotenv",
     "Babel",
     "requests",
-    "osm-opening-hours-humanized"
+    "osm-opening-hours-humanized",
 ]
 requires-python = "==3.13.5"
