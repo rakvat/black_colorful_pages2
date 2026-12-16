@@ -32,6 +32,7 @@ load_dotenv()
 def create_app():
     app = Flask(__name__)
     app.config.from_prefixed_env()
+    app.config.setdefault("SEND_FILE_MAX_AGE_DEFAULT", 60 * 60 * 24 * 30)
     return app
 
 app = create_app()
