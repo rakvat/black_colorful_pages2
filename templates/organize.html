@@ -6,7 +6,7 @@
 <h1>Organize</h1>
 <div class="w3-row controls">
   <form class="controls-form" action="{{url_for('organize')}}">
-    {{search_controls(L)}}
+    {{search_controls(L, 'en')}}
   </form>
   <div class="control-item count"><span>{{contacts|length}} {{L['list']['num_structures_label']}}</span></div>
   <br/>

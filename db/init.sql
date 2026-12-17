@@ -1,10 +1,5 @@
 -- Schema for docker compose (db/init.sql is mounted into
--- /docker-entrypoint-initdb.d) and for production via db/setup.cgi.
--- The database itself must be created with the ICU 'und' collation
--- (see compose.yaml POSTGRES_INITDB_ARGS) so text sorting matches
--- the old MySQL utf8mb4_unicode_520_ci ordering.
--- Idempotent: safe to run multiple times. Table names match
--- FLASK_TABLE_NAME in .env; adjust if your table is named differently.
+-- /docker-entrypoint-initdb.d).
 -- NOTE: CREATE TABLE IF NOT EXISTS does not add missing columns or
 -- constraints to existing tables - schema changes need ALTER TABLE.
 

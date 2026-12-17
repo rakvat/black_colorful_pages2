@@ -1,4 +1,10 @@
 packages
 .env
 one-off-scripts
-debug.log
+
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store
+*.log

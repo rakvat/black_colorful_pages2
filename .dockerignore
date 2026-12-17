@@ -3,3 +3,10 @@
 .env
 __pycache__
 *.pyc
+
+debug.log
+*.log
+one-off-scripts/
+packages/
+.pytest_cache/
+.DS_Store

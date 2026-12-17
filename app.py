@@ -1,8 +1,6 @@
-import logging
 import os
 from datetime import datetime, timedelta
 from functools import wraps
-from pathlib import Path
 
 import bcrypt
 from flask import (
@@ -26,7 +24,6 @@ from dotenv import load_dotenv
 NUM_RADAR_IDS_TO_CACHE_PER_REQUEST = 8
 NUM_OSM_IDS_TO_CACHE_PER_REQUEST = 10
 
-# TODO better for prod?
 load_dotenv()
 
 def create_app():
