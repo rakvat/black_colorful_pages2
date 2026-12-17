@@ -1,11 +1,14 @@
-import requests
 import json
-import osm_opening_hours_humanized as hoh
+import logging
 from typing import Any
+
+import requests
+import osm_opening_hours_humanized as hoh
 
 from constants import LANGUAGES
 from l10n.l import L
 
+logger = logging.getLogger(__name__)
 
 BASE_NODE_URL = "https://api.openstreetmap.org/api/0.6/node/"
 
@@ -19,8 +22,8 @@ def get_raw_osm_json(node_id: int) -> str | None:
         if not elements or len(elements) != 1:
             return None
         return json.dumps(elements[0], ensure_ascii=False).replace("\\\"", "")
-    except Exception as err:
-        print("Failed", err)
+    except Exception:
+        logger.exception("Failed to fetch OSM node %s", node_id)
         return None
 
 def parse_osm_json(node_json: str) -> dict[str, str | None]:
@@ -49,7 +52,7 @@ def _parse_opening_hours(tags: Any, lang: str) -> str | None:
         oh = hoh.OHParser(field, locale=lang)
         text = " ".join(oh.description())
     except hoh.exceptions.ParseError as err:
-        print("Parse error", err)
+        logger.warning("Failed to parse OSM opening hours: %s", err)
         # just take the plain field
         text = field
 
