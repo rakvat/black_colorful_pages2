@@ -6,6 +6,30 @@ from constants import LANGUAGES, LANG_COLUMNS
 
 BBOX_RADIUS = 0.002
 
+
+def _parse_geo_coord(geo_coord: str) -> tuple[float, float]:
+    parts = geo_coord.split(";")
+    if len(parts) != 2:
+        raise ValueError("geo_coord must be 'latitude;longitude'")
+    try:
+        latitude, longitude = float(parts[0]), float(parts[1])
+    except ValueError as err:
+        raise ValueError("geo_coord must be 'latitude;longitude'") from err
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise ValueError("geo_coord latitude/longitude out of range")
+    return latitude, longitude
+
+
+def _optional_int(data: dict[str, Any], key: str) -> int | None:
+    value = data.get(key)
+    if not value:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError) as err:
+        raise ValueError(f"{key} must be an integer") from err
+
+
 @dataclass
 class ContactTexts:
     name: str
@@ -54,12 +78,20 @@ class Contact(ContactTexts):
         self.radar_group_id = radar_group_id
         self.osm_node_id = osm_node_id
 
+        self.geo_marker = ""
+        self.geo_bbox = ""
         if self.geo_coord:
             # set some fields needed for openstreetmap
-            split = self.geo_coord.split(";")
-            latitude, longitude = float(split[0]), float(split[1])
-            self.geo_marker = f"{latitude:.5f},{longitude:.5f}"
-            self.geo_bbox = f"{longitude - BBOX_RADIUS:.5f},{latitude - BBOX_RADIUS:.5f},{longitude + BBOX_RADIUS:.5f},{latitude + BBOX_RADIUS:.5f}"
+            try:
+                latitude, longitude = _parse_geo_coord(self.geo_coord)
+            except ValueError:
+                pass
+            else:
+                self.geo_marker = f"{latitude:.5f},{longitude:.5f}"
+                self.geo_bbox = (
+                    f"{longitude - BBOX_RADIUS:.5f},{latitude - BBOX_RADIUS:.5f},"
+                    f"{longitude + BBOX_RADIUS:.5f},{latitude + BBOX_RADIUS:.5f}"
+                )
 
 
 @dataclass
@@ -147,7 +179,7 @@ class ContactForOrganize:
         texts = {}
         for lang in LANGUAGES:
             contact_texts = ContactTexts(
-                name = data.get(f"{lang}_name", ""),
+                name = (data.get(f"{lang}_name", "") or "").strip(),
                 short_description = data.get(f"{lang}_short_description", ""),
                 description = data.get(f"{lang}_description", ""),
                 resources = data.get(f"{lang}_resources", ""),
@@ -159,17 +191,24 @@ class ContactForOrganize:
             )
             texts[lang] = contact_texts
 
+        if any(not texts[lang].name for lang in LANGUAGES):
+            raise ValueError("Name is required for all languages")
+
+        geo_coord = (data.get("geo_coord", "") or "").strip()
+        if geo_coord:
+            _parse_geo_coord(geo_coord)
+
         return ContactForOrganize(
             texts = texts,
-            geo_coord = data.get("geo_coord", ""),
+            geo_coord = geo_coord,
             is_group = data.get("is_group", False),
             is_location = data.get("is_location", False),
             is_media = data.get("is_media", False),
             email = data.get("email", ""),
             state = data.get("state", ""),
             published = data.get("published", False),
-            radar_group_id=int(data["radar_group_id"]) if data.get("radar_group_id") else None,
-            osm_node_id=int(data["osm_node_id"]) if data.get("osm_node_id") else None,
+            radar_group_id = _optional_int(data, "radar_group_id"),
+            osm_node_id = _optional_int(data, "osm_node_id"),
         )
 
     @staticmethod

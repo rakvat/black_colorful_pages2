@@ -80,6 +80,13 @@ def auth_required(f):
     return decorated
 
 
+def _contact_from_form() -> ContactForOrganize:
+    try:
+        return ContactForOrganize.from_form_data(request.form)
+    except ValueError:
+        abort(400)
+
+
 def _get_lang():
     lang_pararameter = request.args.get("lang") or app.config["DEFAULT_LANG"]
     return (
@@ -143,7 +150,7 @@ def imprint():
 @auth_required
 def organize():
     if request.method == "POST":
-        db_contact().create(ContactForOrganize.from_form_data(request.form))
+        db_contact().create(_contact_from_form())
 
     filter = Filter.from_request(request)
     contacts = db_contact().contacts_for_organize(filter=filter)
@@ -166,6 +173,8 @@ def organize_new():
 def organize_edit(id: int):
     filter = Filter.for_id(id)
     contacts = db_contact().contacts_for_organize(filter=filter)
+    if not contacts:
+        abort(404)
     return render_template(
         "organize_edit.html", contact=contacts[0], languages=LANGUAGES, L=L["en"]
     )
@@ -177,9 +186,10 @@ def organize_contact(id: int):
     if (
         request.method == "POST"
     ):  # REST PUT semantics, but restricted to form method options
-        db_contact().update(
-            id, ContactForOrganize.from_form_data(request.form), keep_cache=True
-        )
+        try:
+            db_contact().update(id, _contact_from_form(), keep_cache=True)
+        except ValueError:
+            abort(404)
     return redirect(url_for("organize"))
 
 
@@ -196,7 +206,10 @@ def organize_contact_delete(id: int):
 @app.route("/update-events", methods=["GET"])
 def update_events():
     lang = _get_lang()
-    id = int(request.args.get("id", 0))
+    try:
+        id = int(request.args.get("id", "0"))
+    except ValueError:
+        abort(400)
     contacts = db_contact().contacts_for_organize(filter=Filter.for_id(id))
     if len(contacts) == 0 or contacts[0].radar_group_id is None:
         abort(404)
