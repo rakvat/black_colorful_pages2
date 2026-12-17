@@ -1,2 +1,4 @@
 packages
 .env
+one-off-scripts
+debug.log
