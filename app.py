@@ -216,7 +216,10 @@ def update_events():
     one_hour_ago = datetime.now() - timedelta(hours=1)
     if contacts[0].events_cached_at and contacts[0].events_cached_at > one_hour_ago:
         return {"status": 304}  # not modified
-    events_map = Radar(contacts[0].radar_group_id).get_events()
+    try:
+        events_map = Radar(contacts[0].radar_group_id).get_events()
+    except Exception:
+        return {"events": contacts[0].texts[lang].cached_events, "status": 200}
     db_contact().update_events_cache(id, events_map)
     return {"events": events_map[lang], "status": 200}
 
