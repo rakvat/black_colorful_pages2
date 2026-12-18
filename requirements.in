@@ -1,7 +1,0 @@
-mysqlclient==2.2.0   # frozen for strato
-Flask
-Flask-MySQLdb
-bcrypt
-Babel
-requests
-osm-opening-hours-humanized

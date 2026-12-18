@@ -1,4 +1,3 @@
-import dependencies  # sets sys path for packages (has to be the first line)
 from datetime import datetime
 from typing import Any
 
@@ -19,7 +18,7 @@ class Radar:
         events_map = {}
         for lang in LANGUAGES:
             events = self._request(lang)
-            if not events:
+            if events is None and not events_map:
                 # assuming there are not events if we don't get any for the first language
                 return {l: None for l in LANGUAGES}
             events_map[lang] = events
@@ -32,8 +31,7 @@ class Radar:
     def _request(self, lang: str) -> str | None:
         query = self._query(lang)
         response = requests.get(query, timeout=10)
-        if response.status_code != 200:
-            return None
+        response.raise_for_status()
         result = response.json()["result"]
         if not result:
             return None

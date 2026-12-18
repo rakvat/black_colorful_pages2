@@ -1,0 +1,10 @@
+[settings]
+python.uv_venv_auto = "create|source"
+pin = true
+
+[tools]
+uv = "0.13.7"
+
+[hooks]
+enter = "uv sync --locked --quiet"
+

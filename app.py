@@ -1,5 +1,4 @@
-import dependencies  # sets sys path for packages (has to be the first line)
-import json
+import os
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -14,22 +13,51 @@ from flask import (
     request,
     url_for,
 )
-from flask_mysqldb import MySQL
-
 from constants import LANGUAGES
 from l10n.l import L
 from model import ContactForOrganize, Filter
 from osm import get_raw_osm_json, parse_osm_json
 from persistence import DBContact
 from radar import Radar
-
-app = Flask(__name__)
-app.config.from_file("config.json", load=json.load)
-
-mysql = MySQL(app)
+from dotenv import load_dotenv
 
 NUM_RADAR_IDS_TO_CACHE_PER_REQUEST = 8
 NUM_OSM_IDS_TO_CACHE_PER_REQUEST = 10
+
+load_dotenv()
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_prefixed_env()
+    app.config.setdefault("SEND_FILE_MAX_AGE_DEFAULT", 60 * 60 * 24 * 30)
+    return app
+
+app = create_app()
+
+def _db_conninfo() -> dict[str, str | int]:
+    # A conninfo dict is used instead of a URL so that passwords containing
+    # URL-special characters don't need percent-encoding.
+    keys = [
+        "POSTGRES_HOST",
+        "POSTGRES_PORT",
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_DB",
+    ]
+    missing = [key for key in keys if not os.environ.get(key)]
+    if missing:
+        raise ValueError(f"Missing environment variables: {', '.join(missing)}")
+    return {
+        "host": os.environ["POSTGRES_HOST"],
+        "port": int(os.environ["POSTGRES_PORT"]),
+        "user": os.environ["POSTGRES_USER"],
+        "password": os.environ["POSTGRES_PASSWORD"],
+        "dbname": os.environ["POSTGRES_DB"],
+    }
+
+
+def db_contact() -> DBContact:
+    return DBContact(_db_conninfo(), app.config["TABLE_NAME"])
 
 
 def auth_required(f):
@@ -52,6 +80,13 @@ def auth_required(f):
     return decorated
 
 
+def _contact_from_form() -> ContactForOrganize:
+    try:
+        return ContactForOrganize.from_form_data(request.form)
+    except ValueError:
+        abort(400)
+
+
 def _get_lang():
     lang_pararameter = request.args.get("lang") or app.config["DEFAULT_LANG"]
     return (
@@ -71,16 +106,16 @@ def index():
 def list():
     filter = Filter.from_request(request)
     lang = _get_lang()
-    contacts = DBContact(mysql=mysql).contacts(filter=filter, lang=lang)
+    contacts = db_contact().contacts(filter=filter, lang=lang)
 
     return render_template("list.html", contacts=contacts, lang=lang, L=L[lang])
 
 
-@app.route("/list/<id>")
+@app.route("/list/<int:id>")
 def list_entry(id):
     filter = Filter.for_id(id)
     lang = _get_lang()
-    contacts = DBContact(mysql=mysql).contacts(filter=filter, lang=lang)
+    contacts = db_contact().contacts(filter=filter, lang=lang)
 
     return render_template("list.html", contacts=contacts, lang=lang, L=L[lang])
 
@@ -88,7 +123,7 @@ def list_entry(id):
 @app.route("/print_list")
 def print_list():
     lang = _get_lang()
-    contacts = DBContact(mysql=mysql).contacts(filter=Filter(), lang=lang)
+    contacts = db_contact().contacts(filter=Filter(), lang=lang)
 
     return render_template("print_list.html", contacts=contacts, lang=lang, L=L[lang])
 
@@ -96,7 +131,7 @@ def print_list():
 @app.route("/print_event_list")
 def print_event_list():
     lang = _get_lang()
-    contacts = DBContact(mysql=mysql).contacts(
+    contacts = db_contact().contacts(
         filter=Filter(only_with_events=True), lang=lang
     )
 
@@ -115,10 +150,10 @@ def imprint():
 @auth_required
 def organize():
     if request.method == "POST":
-        DBContact(mysql=mysql).create(ContactForOrganize.from_form_data(request.form))
+        db_contact().create(_contact_from_form())
 
     filter = Filter.from_request(request)
-    contacts = DBContact(mysql=mysql).contacts_for_organize(filter=filter)
+    contacts = db_contact().contacts_for_organize(filter=filter)
     return render_template(
         "organize.html", contacts=contacts, languages=LANGUAGES, L=L["en"]
     )
@@ -137,7 +172,9 @@ def organize_new():
 @auth_required
 def organize_edit(id: int):
     filter = Filter.for_id(id)
-    contacts = DBContact(mysql=mysql).contacts_for_organize(filter=filter)
+    contacts = db_contact().contacts_for_organize(filter=filter)
+    if not contacts:
+        abort(404)
     return render_template(
         "organize_edit.html", contact=contacts[0], languages=LANGUAGES, L=L["en"]
     )
@@ -149,9 +186,10 @@ def organize_contact(id: int):
     if (
         request.method == "POST"
     ):  # REST PUT semantics, but restricted to form method options
-        DBContact(mysql=mysql).update(
-            id, ContactForOrganize.from_form_data(request.form), keep_cache=True
-        )
+        try:
+            db_contact().update(id, _contact_from_form(), keep_cache=True)
+        except ValueError:
+            abort(404)
     return redirect(url_for("organize"))
 
 
@@ -161,28 +199,34 @@ def organize_contact_delete(id: int):
     if (
         request.method == "POST"
     ):  # REST DELETE semantics, but restricted to form method options
-        DBContact(mysql=mysql).delete(id)
+        db_contact().delete(id)
     return redirect(url_for("organize"))
 
 
 @app.route("/update-events", methods=["GET"])
 def update_events():
     lang = _get_lang()
-    id = int(request.args.get("id", 0))
-    contacts = DBContact(mysql=mysql).contacts_for_organize(filter=Filter.for_id(id))
+    try:
+        id = int(request.args.get("id", "0"))
+    except ValueError:
+        abort(400)
+    contacts = db_contact().contacts_for_organize(filter=Filter.for_id(id))
     if len(contacts) == 0 or contacts[0].radar_group_id is None:
         abort(404)
     one_hour_ago = datetime.now() - timedelta(hours=1)
     if contacts[0].events_cached_at and contacts[0].events_cached_at > one_hour_ago:
         return {"status": 304}  # not modified
-    events_map = Radar(contacts[0].radar_group_id).get_events()
-    DBContact(mysql=mysql).update_events_cache(id, events_map)
+    try:
+        events_map = Radar(contacts[0].radar_group_id).get_events()
+    except Exception:
+        return {"events": contacts[0].texts[lang].cached_events, "status": 200}
+    db_contact().update_events_cache(id, events_map)
     return {"events": events_map[lang], "status": 200}
 
 
 @app.route("/cache-events", methods=["GET"])
 def cache_events():
-    contact_and_radar_ids = DBContact(mysql=mysql).contact_to_event_cache(
+    contact_and_radar_ids = db_contact().contact_to_event_cache(
         count=NUM_RADAR_IDS_TO_CACHE_PER_REQUEST
     )
     if not len(contact_and_radar_ids):
@@ -192,7 +236,7 @@ def cache_events():
     for contact_id, radar_group_id in contact_and_radar_ids:
         try:
             events_map = Radar(radar_group_id).get_events()
-            DBContact(mysql=mysql).update_events_cache(contact_id, events_map)
+            db_contact().update_events_cache(contact_id, events_map)
         except Exception:
             failed_ids.append(contact_id)
     return f"cached: {[contact_id for (contact_id, _) in contact_and_radar_ids]}. failed: {failed_ids}."
@@ -200,25 +244,25 @@ def cache_events():
 
 @app.route("/cache-osm-data", methods=["GET"])
 def cache_osm_data():
-    contact_and_osm_node_ids = DBContact(mysql=mysql).contact_to_osm_cache(
+    contact_and_osm_node_ids = db_contact().contact_to_osm_cache(
         count=NUM_OSM_IDS_TO_CACHE_PER_REQUEST
     )
     if not len(contact_and_osm_node_ids):
         return "nothing to cache"
     for contact_id, osm_node_id in contact_and_osm_node_ids:
         osm_json = get_raw_osm_json(osm_node_id)
-        DBContact(mysql=mysql).update_osm_json(contact_id, osm_json)
+        db_contact().update_osm_json(contact_id, osm_json)
     return f"cached {[contact_id for (contact_id, _) in contact_and_osm_node_ids]}"
 
 
 @app.route("/parse-osm-data", methods=["GET"])
 def parse_osm_data():
-    contacts_with_osm = DBContact(mysql=mysql).contacts_with_osm()
+    contacts_with_osm = db_contact().contacts_with_osm()
     failed = []
     for contact in contacts_with_osm:
         try:
             osm_info_map = parse_osm_json(contact.osm_cached_json)
-            DBContact(mysql=mysql).update_osm_info(contact, osm_info_map)
+            db_contact().update_osm_info(contact, osm_info_map)
         except Exception:
             failed.append(contact.id)
 

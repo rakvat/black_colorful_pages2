@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{{url_for('static', filename='w3.css')}}" type="text/css" media="screen">
     <link rel="stylesheet" href="{{url_for('static', filename='custom.css')}}" type="text/css" media="screen">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-    <link rel="canonical" href="https://schwarz-bunt-seiten-berlin.org/">
+    <link rel="canonical" href="https://schwarz-bunte-seiten-berlin.org/">
     <link rel="apple-touch-icon" sizes="120x120" href="{{url_for('static', filename='apple-touch-icon.png')}}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{url_for('static', filename='favicon-32x32.png')}}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{url_for('static', filename='favicon-16x16.png')}}">
@@ -21,7 +21,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="Schwarz-Bunte-Seiten Berlin">
     <meta property="og:description" content="Linksradikale, anarchistische und emanzipatorische Adressen, Gruppen und Orte in Berlin">
-    <meta property="og:image" content="{{url_for('static', filename='header.png')}}">
+    <meta property="og:image" content="{{url_for('static', filename='header.webp')}}">
     <script>
       /*to prevent Firefox FOUC, this must be here*/
       let FF_FOUC_FIX;
@@ -31,7 +31,7 @@
     <a name="top" />
     <div class="w3-container container">
       <a href="{{url_for('index', lang=lang)}}">
-        <img class="header" src="{{url_for('static', filename='header.png')}}" alt="header banner saying Schwarz-Bunte-Seiten"/>
+        <img class="header" src="{{url_for('static', filename='header.webp')}}" alt="header banner saying Schwarz-Bunte-Seiten"/>
       </a>
       <div class="content">
         {% block content %} {% endblock %}
